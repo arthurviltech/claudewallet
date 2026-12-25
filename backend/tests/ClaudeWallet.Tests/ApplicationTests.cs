@@ -1,0 +1,61 @@
+using ClaudeWallet.Application;
+using ClaudeWallet.Domain;
+
+namespace ClaudeWallet.Tests;
+
+internal class FakeRepo<T>(params T[] seed) : IRepository<T>
+{
+    protected readonly List<T> Items = [.. seed];
+    public Task<IReadOnlyList<T>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<T>>(Items.ToList());
+    public Task<T?> GetAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(Items.FirstOrDefault(x => (Guid)typeof(T).GetProperty("Id")!.GetValue(x)! == id));
+    public void Add(T entity) => Items.Add(entity);
+    public void Remove(T entity) => Items.Remove(entity);
+    public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
+}
+
+internal class FakeAccounts(params Account[] seed) : FakeRepo<Account>(seed), IAccountRepository;
+
+internal class FakeTransactions(params Transaction[] seed) : FakeRepo<Transaction>(seed), ITransactionRepository
+{
+    public Task<IReadOnlyList<Transaction>> ListBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Transaction>>(Items.Where(t => t.Date >= from && t.Date <= to).ToList());
+    public Task<bool> AnyForAccountAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Items.Any(t => t.AccountId == id));
+    public Task<bool> AnyForCategoryAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Items.Any(t => t.CategoryId == id));
+}
+
+public class ApplicationTests
+{
+    private readonly Account _bank = Account.Create("Banco", AccountType.Bank, 100);
+    private readonly Category _food = Category.Create("Comida", TransactionType.Expense);
+
+    private Transaction Expense(int month, int day, decimal amount) =>
+        Transaction.Create("Gasto", amount, TransactionType.Expense, new DateOnly(2026, month, day), _bank, _food);
+
+    [Fact]
+    public async Task Resumen_filtra_el_periodo_pero_mantiene_saldo_actual()
+    {
+        var service = new DashboardService(new FakeAccounts(_bank),
+            new FakeTransactions(Expense(11, 30, 10), Expense(12, 1, 5), Expense(12, 31, 5)));
+        var summary = await service.GetSummaryAsync(2026, 12);
+        Assert.Equal(10m, summary.TotalExpense);
+        Assert.Equal(80m, summary.TotalBalance);
+    }
+
+    [Fact]
+    public void Periodo_cubre_el_mes_completo()
+    {
+        var period = Period.Parse(2028, 2)!;
+        Assert.Equal(new DateOnly(2028, 2, 29), period.To);
+    }
+
+    [Fact]
+    public void Periodo_exige_year_y_month_juntos() => Assert.Throws<DomainException>(() => Period.Parse(2026, null));
+
+    [Fact]
+    public async Task No_elimina_cuenta_con_movimientos()
+    {
+        var service = new AccountService(new FakeAccounts(_bank), new FakeTransactions(Expense(12, 1, 1)));
+        await Assert.ThrowsAsync<DomainException>(() => service.DeleteAsync(_bank.Id));
+    }
+}

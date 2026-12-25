@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/ClaudeWallet.Domain/ClaudeWallet.Domain.csproj" />
+  <Project Path="src/ClaudeWallet.Application/ClaudeWallet.Application.csproj" />
+  <Project Path="src/ClaudeWallet.Infrastructure/ClaudeWallet.Infrastructure.csproj" />
+  <Project Path="src/ClaudeWallet.Api/ClaudeWallet.Api.csproj" />
+  <Project Path="tests/ClaudeWallet.Tests/ClaudeWallet.Tests.csproj" />
+</Solution>

@@ -1,0 +1,79 @@
+using ClaudeWallet.Domain;
+
+namespace ClaudeWallet.Tests;
+
+public class DomainTests
+{
+    private static readonly DateOnly Day = new(2026, 12, 15);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void Money_Positive_rechaza_cero_y_negativos(int value) =>
+        Assert.Throws<DomainException>(() => Money.Positive(value));
+
+    [Fact]
+    public void Money_rechaza_mas_de_dos_decimales() => Assert.Throws<DomainException>(() => Money.Of(1.005m));
+
+    [Fact]
+    public void Money_suma_y_resta_sin_error_de_redondeo() =>
+        Assert.Equal(0.2m, (Money.Of(0.1m) + Money.Of(0.2m) - Money.Of(0.1m)).Amount);
+
+    [Fact]
+    public void Account_exige_nombre_y_no_muta_si_falla()
+    {
+        var account = Account.Create("Banco", AccountType.Bank, 10);
+        Assert.Throws<DomainException>(() => account.Update(" ", AccountType.Cash, 1));
+        Assert.Equal("Banco", account.Name);
+        Assert.Equal(AccountType.Bank, account.Type);
+    }
+
+    [Fact]
+    public void Efectivo_no_admite_saldo_inicial_negativo() =>
+        Assert.Throws<DomainException>(() => Account.Create("Caja", AccountType.Cash, -1));
+
+    [Fact]
+    public void Category_se_puede_renombrar()
+    {
+        var category = Category.Create("Comida", TransactionType.Expense);
+        category.Update("  Despensa ", TransactionType.Expense);
+        Assert.Equal("Despensa", category.Name);
+    }
+
+    [Fact]
+    public void Transaction_exige_categoria_del_mismo_tipo()
+    {
+        var account = Account.Create("Banco", AccountType.Bank, 0);
+        var salary = Category.Create("Sueldo", TransactionType.Income);
+        Assert.Throws<DomainException>(() =>
+            Transaction.Create("x", 1, TransactionType.Expense, Day, account, salary));
+    }
+
+    [Fact]
+    public void Transaction_rechaza_fecha_sin_asignar()
+    {
+        var account = Account.Create("Banco", AccountType.Bank, 0);
+        var food = Category.Create("Comida", TransactionType.Expense);
+        Assert.Throws<DomainException>(() =>
+            Transaction.Create("x", 1, TransactionType.Expense, default, account, food));
+    }
+
+    [Fact]
+    public void Calcula_ingresos_gastos_y_saldo_por_cuenta()
+    {
+        var bank = Account.Create("Banco", AccountType.Bank, 100);
+        var cash = Account.Create("Caja", AccountType.Cash, 50);
+        var salary = Category.Create("Sueldo", TransactionType.Income);
+        var food = Category.Create("Comida", TransactionType.Expense);
+        Transaction[] items =
+        [
+            Transaction.Create("Pago", 1000, TransactionType.Income, Day, bank, salary),
+            Transaction.Create("Súper", 200.50m, TransactionType.Expense, Day, bank, food),
+            Transaction.Create("Tacos", 20, TransactionType.Expense, Day, cash, food)
+        ];
+        Assert.Equal(1000m, BalanceCalculator.Income(items).Amount);
+        Assert.Equal(220.50m, BalanceCalculator.Expense(items).Amount);
+        Assert.Equal(899.50m, BalanceCalculator.AccountBalance(bank, items).Amount);
+        Assert.Equal(30m, BalanceCalculator.AccountBalance(cash, items).Amount);
+    }
+}
