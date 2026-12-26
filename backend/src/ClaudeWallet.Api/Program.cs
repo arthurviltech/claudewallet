@@ -31,7 +31,8 @@ builder.Services.AddOpenApi();
 // Cors:Origin admite varios orígenes separados por coma (env: Cors__Origin).
 var origins = (builder.Configuration["Cors:Origin"] ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-    .Append("http://localhost:5173").Distinct().ToArray();
+    .Append("http://localhost:5173")
+    .Append("https://claudewallet.vercel.app").Distinct().ToArray();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
