@@ -1,6 +1,7 @@
 import type { Period } from '../types'
 
-const BASE = import.meta.env.CLAUDEWALLET_API_URL ?? 'http://localhost:8080'
+const rawBase = import.meta.env.CLAUDEWALLET_API_URL?.trim()
+const BASE = (rawBase || 'http://localhost:8080').replace(/\/+$/, '')
 
 export function periodQuery(period: Period): string {
   return period ? `?year=${period.year}&month=${period.month}` : ''
