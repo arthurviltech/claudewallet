@@ -4,8 +4,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # Vite incrusta la variable al compilar: cambiarla requiere reconstruir la imagen.
-ARG VITE_API_URL=http://localhost:8080
-ENV VITE_API_URL=$VITE_API_URL
+ARG CLAUDEWALLET_API_URL=http://localhost:8080
+ENV CLAUDEWALLET_API_URL=$CLAUDEWALLET_API_URL
 RUN npm run build
 
 FROM nginx:1.28-alpine

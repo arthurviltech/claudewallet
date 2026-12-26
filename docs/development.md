@@ -9,7 +9,7 @@
 |---|---|---|
 | `Database__Directory` | Carpeta de `claudewallet.db` | `data` |
 | `Cors__Origin` | Orígenes extra, separados por coma | vacío (`localhost:5173` siempre) |
-| `VITE_API_URL` | URL de la API (se fija al compilar) | `http://localhost:8080` |
+| `CLAUDEWALLET_API_URL` | URL de la API (se fija al compilar) | `http://localhost:8080` |
 | `VITE_CURRENCY` | Moneda para mostrar montos (solo local) | `MXN` |
 
 ## Pruebas

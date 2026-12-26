@@ -9,10 +9,19 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var dataDir = Path.GetFullPath(builder.Configuration["Database:Directory"] ?? "data", builder.Environment.ContentRootPath);
-Directory.CreateDirectory(dataDir);
-builder.Services.AddDbContext<ClaudeWalletDbContext>(o =>
-    o.UseSqlite($"Data Source={Path.Combine(dataDir, "claudewallet.db")}"));
+// 1) Base de datos: prioriza ConnectionStrings:DefaultConnection (env: ConnectionStrings__DefaultConnection),
+//    o usa Database:Directory (env: Database__Directory) + claudewallet.db
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    var dataDir = Path.GetFullPath(
+        builder.Configuration["Database:Directory"] ?? "data",
+        builder.Environment.ContentRootPath);
+    Directory.CreateDirectory(dataDir);
+    connectionString = $"Data Source={Path.Combine(dataDir, "claudewallet.db")}";
+}
+
+builder.Services.AddDbContext<ClaudeWalletDbContext>(o => o.UseSqlite(connectionString));
 
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
@@ -28,11 +37,22 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi();
 
-// Cors:Origin admite varios orígenes separados por coma (env: Cors__Origin).
+// 2) CORS: usa los orígenes configurados (env: Cors__Origin) + defaults, sin AllowAnyOrigin()
 var origins = (builder.Configuration["Cors:Origin"] ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-    .Append("http://localhost:5173").Distinct().ToArray();
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
+    .Select(o => o.TrimEnd('/'))
+    .Concat(new[]
+    {
+        "http://localhost:5173"
+    })
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
+builder.Services.AddCors(o =>
+    o.AddDefaultPolicy(p => p
+        .WithOrigins(origins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 
 var app = builder.Build();
 

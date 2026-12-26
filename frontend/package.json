@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode development",
+    "dev:monster": "vite --mode monsterasp",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run"
