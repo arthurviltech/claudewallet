@@ -41,12 +41,32 @@ public class DomainTests
     }
 
     [Fact]
+    public void Subcategory_pertenece_a_categoria()
+    {
+        var category = Category.Create("Comida", TransactionType.Expense);
+        var sub = Subcategory.Create("Super", category);
+        Assert.Equal(category.Id, sub.CategoryId);
+        Assert.Equal("Super", sub.Name);
+    }
+
+    [Fact]
     public void Transaction_exige_categoria_del_mismo_tipo()
     {
         var account = Account.Create("Banco", AccountType.Bank, 0);
         var salary = Category.Create("Sueldo", TransactionType.Income);
         Assert.Throws<DomainException>(() =>
             Transaction.Create("x", 1, TransactionType.Expense, Day, account, salary));
+    }
+
+    [Fact]
+    public void Transaction_exige_subcategoria_de_la_misma_categoria()
+    {
+        var account = Account.Create("Banco", AccountType.Bank, 0);
+        var food = Category.Create("Comida", TransactionType.Expense);
+        var health = Category.Create("Salud", TransactionType.Expense);
+        var pharmacy = Subcategory.Create("Farmacia", health);
+        Assert.Throws<DomainException>(() =>
+            Transaction.Create("x", 1, TransactionType.Expense, Day, account, food, pharmacy));
     }
 
     [Fact]
