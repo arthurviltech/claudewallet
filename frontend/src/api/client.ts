@@ -1,6 +1,6 @@
 import type { Period } from '../types'
 
-const BASE = import.meta.env.VITE_API_URL ?? 'https://artviltech.doasp.net'
+const BASE = import.meta.env.CLAUDEWALLET_API_URL ?? 'http://localhost:8080'
 
 export function periodQuery(period: Period): string {
   return period ? `?year=${period.year}&month=${period.month}` : ''

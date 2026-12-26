@@ -25,3 +25,5 @@ Desktop.ini
 *.tmp
 *.swp
 *~
+frontend/.env.monsterasp.local
+frontend/.env.development.local
