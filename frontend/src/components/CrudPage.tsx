@@ -22,6 +22,7 @@ interface Props<T> {
   save: (values: Values, id?: string) => Promise<unknown>
   remove: (id: string) => Promise<unknown>
   toolbar?: ReactNode
+  rowActions?: (row: T) => ReactNode
 }
 
 export function CrudPage<T extends { id: string }>(p: Props<T>) {
@@ -65,6 +66,7 @@ export function CrudPage<T extends { id: string }>(p: Props<T>) {
                 <TableRow key={row.id} hover>
                   {p.columns.map((c) => <TableCell key={c.header} align={c.align}>{c.cell(row)}</TableCell>)}
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    {p.rowActions?.(row)}
                     <IconButton aria-label="Editar" onClick={() => setEditing({ row })}><EditIcon fontSize="small" /></IconButton>
                     <IconButton aria-label="Eliminar" onClick={() => setDeleting(row)}><DeleteIcon fontSize="small" /></IconButton>
                   </TableCell>

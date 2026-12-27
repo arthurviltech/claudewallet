@@ -8,7 +8,7 @@ function useCrud<T extends { id: string }>(resource: string) {
   const onSuccess = () => client.invalidateQueries()
   return {
     save: useMutation({
-      mutationFn: ({ id, ...body }: Omit<T, 'id'> & { id?: string }) =>
+      mutationFn: ({ id, ...body }: { id?: string } & Record<string, unknown>) =>
         request<T>(id ? `${resource}/${id}` : resource, id ? 'PUT' : 'POST', body),
       onSuccess,
     }),
@@ -17,8 +17,13 @@ function useCrud<T extends { id: string }>(resource: string) {
 }
 
 export function useAccounts() {
+  const client = useQueryClient()
   const list = useQuery({ queryKey: ['accounts'], queryFn: () => request<Account[]>('accounts') })
-  return { list, ...useCrud<Account>('accounts') }
+  const setDefault = useMutation({
+    mutationFn: (id: string) => request<Account>(`accounts/${id}/default`, 'PATCH'),
+    onSuccess: () => client.invalidateQueries(),
+  })
+  return { list, setDefault, ...useCrud<Account>('accounts') }
 }
 
 export function useCategories() {

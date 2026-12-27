@@ -1,9 +1,13 @@
 export type AccountType = 'CASH' | 'BANK' | 'CREDIT'
 export type TransactionType = 'INCOME' | 'EXPENSE'
 
-export interface Account { id: string; name: string; type: AccountType; initialBalance: number }
-export interface Category { id: string; name: string; type: TransactionType }
-export interface Subcategory { id: string; name: string; categoryId: string }
+export interface Account { id: string; name: string; type: AccountType; initialBalance: number; isDefault: boolean }
+export interface Category { id: string; name: string; type: TransactionType; icon: string; color: string }
+export interface Subcategory {
+  id: string; name: string; categoryId: string
+  icon: string | null; color: string | null
+  effectiveIcon: string; effectiveColor: string
+}
 export interface Transaction {
   id: string; description: string; amount: number; type: TransactionType
   date: string; accountId: string; categoryId: string; subcategoryId: string | null

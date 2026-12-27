@@ -30,6 +30,8 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         b.Property(x => x.Name).HasMaxLength(80).IsRequired();
         b.Property(x => x.Type).HasConversion<string>();
         b.Property(x => x.InitialBalance).HasConversion<MoneyConverter>();
+        b.Property(x => x.IsDefault).HasDefaultValue(false);
+        b.HasIndex(x => x.IsDefault).IsUnique().HasFilter("\"IsDefault\" = 1");
     }
 }
 
@@ -41,6 +43,8 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Name).HasMaxLength(80).IsRequired();
         b.Property(x => x.Type).HasConversion<string>();
+        b.Property(x => x.Icon).HasMaxLength(64).IsRequired().HasDefaultValue(Category.DefaultIcon);
+        b.Property(x => x.Color).HasMaxLength(7).IsRequired().HasDefaultValue(Category.DefaultColor);
     }
 }
 
@@ -51,6 +55,8 @@ internal sealed class SubcategoryConfiguration : IEntityTypeConfiguration<Subcat
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Name).HasMaxLength(80).IsRequired();
+        b.Property(x => x.Icon).HasMaxLength(64);
+        b.Property(x => x.Color).HasMaxLength(7);
         b.HasIndex(x => x.CategoryId);
         b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
     }

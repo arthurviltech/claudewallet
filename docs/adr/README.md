@@ -6,6 +6,7 @@
 | [0002](0002-sqlite-persistence-strategy.md) | SQLite inicial | Aceptada |
 | [0003](0003-react-mui-tanstack-query.md) | React, MUI y TanStack Query | Aceptada |
 | [0004](0004-subcategorias-entidad-dependiente.md) | Subcategorías como entidad dependiente de categoría | Aceptada |
+| [0005](0005-export-apariencia-y-cuenta-default.md) | Exportación ZIP, apariencia visual y cuenta predeterminada | Aceptada |
 
 ## Reglas
 - Copia `0000-template.md` y usa el siguiente número.

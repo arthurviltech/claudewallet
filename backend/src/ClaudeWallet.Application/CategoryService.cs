@@ -11,7 +11,7 @@ public class CategoryService(ICategoryRepository categories, ITransactionReposit
 
     public async Task<CategoryResponse> CreateAsync(CategoryRequest r, CancellationToken ct = default)
     {
-        var category = Category.Create(r.Name, r.Type!.Value);
+        var category = Category.Create(r.Name, r.Type!.Value, r.Icon, r.Color);
         categories.Add(category);
         await categories.SaveChangesAsync(ct);
         return Map(category);
@@ -24,7 +24,7 @@ public class CategoryService(ICategoryRepository categories, ITransactionReposit
             throw new DomainException("No puedes cambiar el tipo de una categoría con transacciones.");
         if (category.Type != r.Type!.Value && await subcategories.AnyForCategoryAsync(id, ct))
             throw new DomainException("No puedes cambiar el tipo de una categoría con subcategorías.");
-        category.Update(r.Name, r.Type.Value);
+        category.Update(r.Name, r.Type.Value, r.Icon, r.Color);
         await categories.SaveChangesAsync(ct);
         return Map(category);
     }
@@ -43,5 +43,5 @@ public class CategoryService(ICategoryRepository categories, ITransactionReposit
     private async Task<Category> FindAsync(Guid id, CancellationToken ct) =>
         await categories.GetAsync(id, ct) ?? throw new NotFoundException("la categoría", id);
 
-    private static CategoryResponse Map(Category c) => new(c.Id, c.Name, c.Type);
+    private static CategoryResponse Map(Category c) => new(c.Id, c.Name, c.Type, c.Icon, c.Color);
 }

@@ -1,8 +1,11 @@
-import { Typography } from '@mui/material'
+import { Stack, Typography } from '@mui/material'
 import { useState } from 'react'
+import { CategoryBadge } from '../components/CategoryBadge'
 import { CrudPage } from '../components/CrudPage'
 import { formatMoney, today, toOptions, transactionTypes } from '../components/format'
+import { effectiveAppearance } from '../components/iconCatalog'
 import { PeriodFilter } from '../components/PeriodFilter'
+import { TransactionCategoryField } from '../components/TransactionCategoryField'
 import { validateTransaction } from '../components/validation'
 import { useAccounts, useCategories, useSubcategories, useTransactions } from '../hooks/useData'
 import type { Period, TransactionType } from '../types'
@@ -14,7 +17,7 @@ export function TransactionsPage() {
   const categories = useCategories().list.data ?? []
   const subcategories = useSubcategories().list.data ?? []
   const nameOf = (items: { id: string; name: string }[], id: string) => items.find((i) => i.id === id)?.name ?? ''
-  const asOptions = (items: { id: string; name: string }[]) => items.map((i) => ({ value: i.id, label: i.name }))
+  const defaultAccountId = accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id ?? ''
 
   return (
     <CrudPage
@@ -24,8 +27,21 @@ export function TransactionsPage() {
         { header: 'Fecha', cell: (t) => t.date },
         { header: 'Descripción', cell: (t) => t.description },
         { header: 'Cuenta', cell: (t) => nameOf(accounts, t.accountId) },
-        { header: 'Categoría', cell: (t) => nameOf(categories, t.categoryId) },
-        { header: 'Subcategoría', cell: (t) => t.subcategoryId ? nameOf(subcategories, t.subcategoryId) : '-' },
+        {
+          header: 'Categoría',
+          cell: (t) => {
+            const category = categories.find((c) => c.id === t.categoryId)
+            const sub = t.subcategoryId ? subcategories.find((s) => s.id === t.subcategoryId) : undefined
+            const look = category ? effectiveAppearance(sub ?? {}, category) : null
+            const label = `${nameOf(categories, t.categoryId)}${sub ? ` / ${sub.name}` : ''}`
+            return (
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                {look && <CategoryBadge icon={look.icon} color={look.color} size={26} />}
+                {label}
+              </Stack>
+            )
+          },
+        },
         { header: 'Tipo', cell: (t) => transactionTypes[t.type] },
         {
           header: 'Monto', align: 'right',
@@ -37,17 +53,21 @@ export function TransactionsPage() {
         { name: 'amount', label: 'Monto', type: 'decimal' },
         { name: 'date', label: 'Fecha', type: 'date' },
         { name: 'type', label: 'Tipo', options: () => toOptions(transactionTypes), resets: ['categoryId', 'subcategoryId'] },
-        { name: 'accountId', label: 'Cuenta', options: () => asOptions(accounts) },
-        { name: 'categoryId', label: 'Categoría', options: (v) => asOptions(categories.filter((c) => c.type === v.type)), resets: ['subcategoryId'] },
+        { name: 'accountId', label: 'Cuenta', options: () => accounts.map((a) => ({ value: a.id, label: a.name })) },
         {
-          name: 'subcategoryId',
-          label: 'Subcategoría (opcional)',
-          options: (v) => [{ value: '', label: 'Sin subcategoría' }, ...asOptions(subcategories.filter((s) => s.categoryId === v.categoryId))],
+          name: 'categoryId', label: 'Categoría / Subcategoría', type: 'custom',
+          render: (values, patch, errors) => (
+            <TransactionCategoryField
+              values={values} patch={patch} errors={errors}
+              categories={categories} subcategories={subcategories}
+            />
+          ),
         },
       ]}
       toValues={(t) => ({
         description: t?.description ?? '', amount: t ? String(t.amount) : '', date: t?.date ?? today(),
-        type: t?.type ?? 'EXPENSE', accountId: t?.accountId ?? '', categoryId: t?.categoryId ?? '', subcategoryId: t?.subcategoryId ?? '',
+        type: t?.type ?? 'EXPENSE', accountId: t?.accountId ?? defaultAccountId,
+        categoryId: t?.categoryId ?? '', subcategoryId: t?.subcategoryId ?? '',
       })}
       save={(v, id) => save.mutateAsync({
         id, description: v.description, amount: Number(v.amount), date: v.date,

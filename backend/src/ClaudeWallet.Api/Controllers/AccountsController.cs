@@ -23,6 +23,9 @@ public class AccountsController(AccountService service) : ControllerBase
     [HttpPut("{id:guid}")]
     public Task<AccountResponse> Update(Guid id, AccountRequest request, CancellationToken ct) => service.UpdateAsync(id, request, ct);
 
+    [HttpPatch("{id:guid}/default")]
+    public Task<AccountResponse> SetDefault(Guid id, CancellationToken ct) => service.SetDefaultAsync(id, ct);
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
