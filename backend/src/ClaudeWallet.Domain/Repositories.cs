@@ -12,6 +12,12 @@ public interface IRepository<T>
 public interface IAccountRepository : IRepository<Account>;
 public interface ICategoryRepository : IRepository<Category>;
 
+public interface ISubcategoryRepository : IRepository<Subcategory>
+{
+    Task<IReadOnlyList<Subcategory>> ListByCategoryAsync(Guid categoryId, CancellationToken ct = default);
+    Task<bool> AnyForCategoryAsync(Guid categoryId, CancellationToken ct = default);
+}
+
 public interface ITransactionRepository : IRepository<Transaction>
 {
     /// <param name="from">Inclusivo.</param>
@@ -19,4 +25,5 @@ public interface ITransactionRepository : IRepository<Transaction>
     Task<IReadOnlyList<Transaction>> ListBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task<bool> AnyForAccountAsync(Guid accountId, CancellationToken ct = default);
     Task<bool> AnyForCategoryAsync(Guid categoryId, CancellationToken ct = default);
+    Task<bool> AnyForSubcategoryAsync(Guid subcategoryId, CancellationToken ct = default);
 }

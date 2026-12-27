@@ -48,6 +48,28 @@ public class Category
     }
 }
 
+public class Subcategory
+{
+    protected Subcategory() { }
+    public Guid Id { get; private set; }
+    public string Name { get; private set; } = "";
+    public Guid CategoryId { get; private set; }
+
+    public static Subcategory Create(string name, Category category)
+    {
+        var subcategory = new Subcategory { Id = Guid.NewGuid() };
+        subcategory.Update(name, category);
+        return subcategory;
+    }
+
+    public void Update(string name, Category category)
+    {
+        var validName = Guard.Text(name, "El nombre", 80);
+        ArgumentNullException.ThrowIfNull(category);
+        (Name, CategoryId) = (validName, category.Id);
+    }
+}
+
 public class Transaction
 {
     protected Transaction() { }
@@ -58,17 +80,18 @@ public class Transaction
     public DateOnly Date { get; private set; }
     public Guid AccountId { get; private set; }
     public Guid CategoryId { get; private set; }
+    public Guid? SubcategoryId { get; private set; }
 
     public static Transaction Create(string description, decimal amount, TransactionType type,
-        DateOnly date, Account account, Category category)
+        DateOnly date, Account account, Category category, Subcategory? subcategory = null)
     {
         var transaction = new Transaction { Id = Guid.NewGuid() };
-        transaction.Update(description, amount, type, date, account, category);
+        transaction.Update(description, amount, type, date, account, category, subcategory);
         return transaction;
     }
 
     public void Update(string description, decimal amount, TransactionType type,
-        DateOnly date, Account account, Category category)
+        DateOnly date, Account account, Category category, Subcategory? subcategory = null)
     {
         var text = Guard.Text(description, "La descripción", 200);
         var money = Money.Positive(amount);
@@ -77,7 +100,9 @@ public class Transaction
             throw new DomainException("La fecha debe estar entre 1900 y 2100.");
         if (category.Type != validType)
             throw new DomainException("La categoría no corresponde al tipo de transacción.");
+        if (subcategory is not null && subcategory.CategoryId != category.Id)
+            throw new DomainException("La subcategoría no pertenece a la categoría seleccionada.");
         (Description, Amount, Type, Date) = (text, money, validType, date);
-        (AccountId, CategoryId) = (account.Id, category.Id);
+        (AccountId, CategoryId, SubcategoryId) = (account.Id, category.Id, subcategory?.Id);
     }
 }

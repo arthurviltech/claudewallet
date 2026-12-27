@@ -2,7 +2,7 @@ using ClaudeWallet.Domain;
 
 namespace ClaudeWallet.Application;
 
-public class CategoryService(ICategoryRepository categories, ITransactionRepository transactions)
+public class CategoryService(ICategoryRepository categories, ITransactionRepository transactions, ISubcategoryRepository subcategories)
 {
     public async Task<IReadOnlyList<CategoryResponse>> ListAsync(CancellationToken ct = default) =>
         (await categories.ListAsync(ct)).Select(Map).ToList();
@@ -22,6 +22,8 @@ public class CategoryService(ICategoryRepository categories, ITransactionReposit
         var category = await FindAsync(id, ct);
         if (category.Type != r.Type!.Value && await transactions.AnyForCategoryAsync(id, ct))
             throw new DomainException("No puedes cambiar el tipo de una categoría con transacciones.");
+        if (category.Type != r.Type!.Value && await subcategories.AnyForCategoryAsync(id, ct))
+            throw new DomainException("No puedes cambiar el tipo de una categoría con subcategorías.");
         category.Update(r.Name, r.Type.Value);
         await categories.SaveChangesAsync(ct);
         return Map(category);
@@ -32,6 +34,8 @@ public class CategoryService(ICategoryRepository categories, ITransactionReposit
         var category = await FindAsync(id, ct);
         if (await transactions.AnyForCategoryAsync(id, ct))
             throw new DomainException("No puedes eliminar una categoría con transacciones.");
+        if (await subcategories.AnyForCategoryAsync(id, ct))
+            throw new DomainException("No puedes eliminar una categoría con subcategorías.");
         categories.Remove(category);
         await categories.SaveChangesAsync(ct);
     }

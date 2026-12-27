@@ -15,6 +15,15 @@ internal class FakeRepo<T>(params T[] seed) : IRepository<T>
 }
 
 internal class FakeAccounts(params Account[] seed) : FakeRepo<Account>(seed), IAccountRepository;
+internal class FakeCategories(params Category[] seed) : FakeRepo<Category>(seed), ICategoryRepository;
+
+internal class FakeSubcategories(params Subcategory[] seed) : FakeRepo<Subcategory>(seed), ISubcategoryRepository
+{
+    public Task<IReadOnlyList<Subcategory>> ListByCategoryAsync(Guid categoryId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Subcategory>>(Items.Where(s => s.CategoryId == categoryId).ToList());
+    public Task<bool> AnyForCategoryAsync(Guid categoryId, CancellationToken ct = default) =>
+        Task.FromResult(Items.Any(s => s.CategoryId == categoryId));
+}
 
 internal class FakeTransactions(params Transaction[] seed) : FakeRepo<Transaction>(seed), ITransactionRepository
 {
@@ -22,6 +31,7 @@ internal class FakeTransactions(params Transaction[] seed) : FakeRepo<Transactio
         Task.FromResult<IReadOnlyList<Transaction>>(Items.Where(t => t.Date >= from && t.Date <= to).ToList());
     public Task<bool> AnyForAccountAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Items.Any(t => t.AccountId == id));
     public Task<bool> AnyForCategoryAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Items.Any(t => t.CategoryId == id));
+    public Task<bool> AnyForSubcategoryAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Items.Any(t => t.SubcategoryId == id));
 }
 
 public class ApplicationTests
@@ -57,5 +67,35 @@ public class ApplicationTests
     {
         var service = new AccountService(new FakeAccounts(_bank), new FakeTransactions(Expense(12, 1, 1)));
         await Assert.ThrowsAsync<DomainException>(() => service.DeleteAsync(_bank.Id));
+    }
+
+    [Fact]
+    public async Task No_elimina_subcategoria_con_movimientos()
+    {
+        var sub = Subcategory.Create("Super", _food);
+        var tx = Transaction.Create("Gasto", 1, TransactionType.Expense, new DateOnly(2026, 12, 1), _bank, _food, sub);
+        var service = new SubcategoryService(new FakeSubcategories(sub), new FakeCategories(_food), new FakeTransactions(tx));
+        await Assert.ThrowsAsync<DomainException>(() => service.DeleteAsync(sub.Id));
+    }
+
+    [Fact]
+    public async Task No_mueve_subcategoria_con_movimientos_a_otra_categoria()
+    {
+        var other = Category.Create("Salud", TransactionType.Expense);
+        var sub = Subcategory.Create("Super", _food);
+        var tx = Transaction.Create("Gasto", 1, TransactionType.Expense, new DateOnly(2026, 12, 1), _bank, _food, sub);
+        var service = new SubcategoryService(new FakeSubcategories(sub), new FakeCategories(_food, other), new FakeTransactions(tx));
+        await Assert.ThrowsAsync<DomainException>(() =>
+            service.UpdateAsync(sub.Id, new SubcategoryRequest("Super", other.Id)));
+    }
+
+    [Fact]
+    public async Task Transaccion_rechaza_subcategoria_de_otra_categoria()
+    {
+        var other = Category.Create("Salud", TransactionType.Expense);
+        var sub = Subcategory.Create("Farmacia", other);
+        var service = new TransactionService(new FakeTransactions(), new FakeAccounts(_bank), new FakeCategories(_food, other), new FakeSubcategories(sub));
+        await Assert.ThrowsAsync<DomainException>(() => service.CreateAsync(new TransactionRequest(
+            "Compra", 10, TransactionType.Expense, new DateOnly(2026, 12, 1), _bank.Id, _food.Id, sub.Id)));
     }
 }

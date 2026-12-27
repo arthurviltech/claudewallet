@@ -16,6 +16,15 @@ public abstract class Repository<T>(ClaudeWalletDbContext db) : IRepository<T> w
 public sealed class AccountRepository(ClaudeWalletDbContext db) : Repository<Account>(db), IAccountRepository;
 public sealed class CategoryRepository(ClaudeWalletDbContext db) : Repository<Category>(db), ICategoryRepository;
 
+public sealed class SubcategoryRepository(ClaudeWalletDbContext db) : Repository<Subcategory>(db), ISubcategoryRepository
+{
+    public async Task<IReadOnlyList<Subcategory>> ListByCategoryAsync(Guid categoryId, CancellationToken ct = default) =>
+        await Set.Where(s => s.CategoryId == categoryId).ToListAsync(ct);
+
+    public Task<bool> AnyForCategoryAsync(Guid categoryId, CancellationToken ct = default) =>
+        Set.AnyAsync(s => s.CategoryId == categoryId, ct);
+}
+
 public sealed class TransactionRepository(ClaudeWalletDbContext db) : Repository<Transaction>(db), ITransactionRepository
 {
     public async Task<IReadOnlyList<Transaction>> ListBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct = default) =>
@@ -24,4 +33,6 @@ public sealed class TransactionRepository(ClaudeWalletDbContext db) : Repository
         Set.AnyAsync(t => t.AccountId == accountId, ct);
     public Task<bool> AnyForCategoryAsync(Guid categoryId, CancellationToken ct = default) =>
         Set.AnyAsync(t => t.CategoryId == categoryId, ct);
+    public Task<bool> AnyForSubcategoryAsync(Guid subcategoryId, CancellationToken ct = default) =>
+        Set.AnyAsync(t => t.SubcategoryId == subcategoryId, ct);
 }

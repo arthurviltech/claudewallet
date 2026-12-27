@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { periodQuery, request } from '../api/client'
-import type { Account, Category, Period, Summary, Transaction } from '../types'
+import type { Account, Category, Period, Subcategory, Summary, Transaction } from '../types'
 
 /** Cualquier cambio invalida todo: cuentas, categorías, movimientos y dashboard se relacionan. */
 function useCrud<T extends { id: string }>(resource: string) {
@@ -24,6 +24,14 @@ export function useAccounts() {
 export function useCategories() {
   const list = useQuery({ queryKey: ['categories'], queryFn: () => request<Category[]>('categories') })
   return { list, ...useCrud<Category>('categories') }
+}
+
+export function useSubcategories(categoryId?: string) {
+  const list = useQuery({
+    queryKey: ['subcategories', categoryId ?? 'all'],
+    queryFn: () => request<Subcategory[]>(`subcategories${categoryId ? `?categoryId=${categoryId}` : ''}`),
+  })
+  return { list, ...useCrud<Subcategory>('subcategories') }
 }
 
 export function useTransactions(period: Period) {

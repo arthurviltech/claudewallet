@@ -5,7 +5,7 @@ import { EntityDialog } from '../components/EntityDialog'
 import { formatMoney } from '../components/format'
 import { PeriodFilter } from '../components/PeriodFilter'
 import { SummaryCards } from '../components/SummaryCards'
-import { validateTransaction } from '../components/validation'
+import { validateSubcategory, validateTransaction } from '../components/validation'
 
 describe('filtro por mes', () => {
   it('arma la query y la omite para "Todos"', () => {
@@ -39,4 +39,9 @@ it('no envía un formulario con monto 0', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
   expect(screen.getByText('El monto debe ser mayor que 0')).toBeInTheDocument()
   expect(onSubmit).not.toHaveBeenCalled()
+})
+
+it('valida subcategoría con categoría obligatoria', () => {
+  expect(validateSubcategory({ name: 'Super', categoryId: '' }).categoryId).toBe('Campo obligatorio')
+  expect(validateSubcategory({ name: 'Super', categoryId: 'cat-1' })).toEqual({})
 })

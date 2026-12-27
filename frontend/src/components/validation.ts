@@ -20,6 +20,12 @@ export function validateCategory(v: Values): Errors {
   return e
 }
 
+export function validateSubcategory(v: Values): Errors {
+  const e: Errors = {}
+  required(v, e, 'name', 'categoryId')
+  return e
+}
+
 export function validateTransaction(v: Values): Errors {
   const e: Errors = {}
   required(v, e, 'description', 'amount', 'type', 'date', 'accountId', 'categoryId')
