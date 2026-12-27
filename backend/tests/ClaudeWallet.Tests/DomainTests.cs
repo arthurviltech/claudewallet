@@ -79,6 +79,58 @@ public class DomainTests
     }
 
     [Fact]
+    public void Category_valida_icono_y_color_hexadecimal()
+    {
+        var category = Category.Create("Comida", TransactionType.Expense, "Restaurant", "#e67e22");
+        Assert.Equal("Restaurant", category.Icon);
+        Assert.Equal("#E67E22", category.Color);
+
+        Assert.Throws<DomainException>(() => category.Update("Comida", TransactionType.Expense, "restaurant", "#E67E22"));
+        Assert.Throws<DomainException>(() => category.Update("Comida", TransactionType.Expense, "Restaurant!", "#E67E22"));
+        Assert.Throws<DomainException>(() => category.Update("Comida", TransactionType.Expense, "", "#E67E22"));
+        Assert.Throws<DomainException>(() => category.Update("Comida", TransactionType.Expense, "Restaurant", "#GGG"));
+        Assert.Throws<DomainException>(() => category.Update("Comida", TransactionType.Expense, "Restaurant", "E67E22"));
+        Assert.Equal(("Restaurant", "#E67E22"), (category.Icon, category.Color));
+    }
+
+    [Fact]
+    public void Category_usa_apariencia_por_defecto_cuando_se_omite()
+    {
+        var category = Category.Create("Otros", TransactionType.Expense);
+        Assert.Equal(Category.DefaultIcon, category.Icon);
+        Assert.Equal(Category.DefaultColor, category.Color);
+    }
+
+    [Fact]
+    public void Subcategory_hereda_icono_y_color_del_padre_si_no_define_los_suyos()
+    {
+        var category = Category.Create("Comida", TransactionType.Expense, "Restaurant", "#E67E22");
+        var inherited = Subcategory.Create("Supermercado", category);
+        var custom = Subcategory.Create("Restaurantes", category, "LunchDining", "#2980B9");
+
+        Assert.Null(inherited.Icon);
+        Assert.Null(inherited.Color);
+        Assert.Equal("Restaurant", inherited.EffectiveIcon(category));
+        Assert.Equal("#E67E22", inherited.EffectiveColor(category));
+        Assert.Equal("LunchDining", custom.EffectiveIcon(category));
+        Assert.Equal("#2980B9", custom.EffectiveColor(category));
+        Assert.Throws<DomainException>(() => Subcategory.Create("Mal", category, "bad-icon", null));
+        Assert.Throws<DomainException>(() => Subcategory.Create("Mal", category, null, "rojo"));
+    }
+
+    [Fact]
+    public void Account_puede_marcarse_y_desmarcarse_como_default()
+    {
+        var account = Account.Create("Banco", AccountType.Bank, 10);
+        Assert.False(account.IsDefault);
+        account.MarkAsDefault();
+        Assert.True(account.IsDefault);
+        account.UnsetDefault();
+        Assert.False(account.IsDefault);
+        Assert.True(Account.Create("Caja", AccountType.Cash, 0, isDefault: true).IsDefault);
+    }
+
+    [Fact]
     public void Calcula_ingresos_gastos_y_saldo_por_cuenta()
     {
         var bank = Account.Create("Banco", AccountType.Bank, 100);

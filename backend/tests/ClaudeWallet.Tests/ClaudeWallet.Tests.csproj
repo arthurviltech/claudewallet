@@ -6,5 +6,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
   </ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
-  <ItemGroup><ProjectReference Include="../../src/ClaudeWallet.Application/ClaudeWallet.Application.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/ClaudeWallet.Application/ClaudeWallet.Application.csproj" />
+    <ProjectReference Include="../../src/ClaudeWallet.Infrastructure/ClaudeWallet.Infrastructure.csproj" />
+  </ItemGroup>
 </Project>

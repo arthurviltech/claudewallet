@@ -1,12 +1,15 @@
+import DownloadIcon from '@mui/icons-material/Download'
 import SubcategoryIcon from '@mui/icons-material/AccountTreeOutlined'
 import BankIcon from '@mui/icons-material/AccountBalanceOutlined'
 import CategoryIcon from '@mui/icons-material/CategoryOutlined'
 import DashboardIcon from '@mui/icons-material/DashboardOutlined'
 import MenuIcon from '@mui/icons-material/Menu'
 import SwapIcon from '@mui/icons-material/SwapVert'
-import { AppBar, Box, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography } from '@mui/material'
+import { AppBar, Box, Button, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography } from '@mui/material'
 import { useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { downloadExportZip } from './api/export'
+import { useNotify } from './components/Notify'
 import { AccountsPage } from './pages/AccountsPage'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -24,6 +27,8 @@ const links = [
 
 export function App() {
   const [open, setOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const notify = useNotify()
   const { pathname } = useLocation()
   const menu = (
     <>
@@ -38,6 +43,18 @@ export function App() {
       </List>
     </>
   )
+  const exportZip = async () => {
+    setExporting(true)
+    try {
+      await downloadExportZip()
+      notify('Archivo ZIP descargado')
+    } catch (e) {
+      notify((e as Error).message, 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <>
       <AppBar position="fixed" elevation={0} sx={{ zIndex: (t) => t.zIndex.drawer + 1 }}>
@@ -45,7 +62,10 @@ export function App() {
           <IconButton color="inherit" aria-label="Abrir menú" sx={{ display: { md: 'none' }, mr: 1 }} onClick={() => setOpen(!open)}>
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6">claudewallet</Typography>
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>claudewallet</Typography>
+          <Button color="inherit" startIcon={<DownloadIcon />} loading={exporting} onClick={exportZip}>
+            Exportar datos (ZIP)
+          </Button>
         </Toolbar>
       </AppBar>
       <Drawer variant="temporary" open={open} onClose={() => setOpen(false)}

@@ -32,6 +32,7 @@ builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<SubcategoryService>();
 builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<ExportService>();
 
 builder.Services.AddControllers().AddJsonOptions(o =>
     o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false)));
@@ -59,7 +60,7 @@ builder.Services.AddCors(o =>
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
-    scope.ServiceProvider.GetRequiredService<ClaudeWalletDbContext>().Database.EnsureCreated();
+    DatabaseInitializer.Initialize(scope.ServiceProvider.GetRequiredService<ClaudeWalletDbContext>());
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

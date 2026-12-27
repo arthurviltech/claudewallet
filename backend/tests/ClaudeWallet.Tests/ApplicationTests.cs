@@ -98,4 +98,54 @@ public class ApplicationTests
         await Assert.ThrowsAsync<DomainException>(() => service.CreateAsync(new TransactionRequest(
             "Compra", 10, TransactionType.Expense, new DateOnly(2026, 12, 1), _bank.Id, _food.Id, sub.Id)));
     }
+
+    [Fact]
+    public async Task Solo_una_cuenta_predeterminada_al_crear()
+    {
+        var first = Account.Create("Nómina", AccountType.Bank, 100, isDefault: true);
+        var accounts = new FakeAccounts(first);
+        var service = new AccountService(accounts, new FakeTransactions());
+
+        var second = await service.CreateAsync(new AccountRequest("Caja", AccountType.Cash, 20, true));
+
+        Assert.True(second.IsDefault);
+        Assert.False(first.IsDefault);
+        Assert.Single(await accounts.ListAsync(), a => a.IsDefault);
+    }
+
+    [Fact]
+    public async Task Solo_una_cuenta_predeterminada_al_actualizar_y_al_usar_patch()
+    {
+        var first = Account.Create("Nómina", AccountType.Bank, 100, isDefault: true);
+        var second = Account.Create("Caja", AccountType.Cash, 20);
+        var accounts = new FakeAccounts(first, second);
+        var service = new AccountService(accounts, new FakeTransactions());
+
+        await service.UpdateAsync(second.Id, new AccountRequest("Caja", AccountType.Cash, 20, true));
+        Assert.False(first.IsDefault);
+        Assert.True(second.IsDefault);
+
+        await service.SetDefaultAsync(first.Id);
+        Assert.True(first.IsDefault);
+        Assert.False(second.IsDefault);
+        Assert.Single(await accounts.ListAsync(), a => a.IsDefault);
+    }
+
+    [Fact]
+    public async Task Category_y_Subcategory_exponen_icono_y_color_resueltos()
+    {
+        var food = Category.Create("Comida", TransactionType.Expense, "Restaurant", "#E67E22");
+        var super = Subcategory.Create("Súper", food);
+        var categoryService = new CategoryService(new FakeCategories(food), new FakeTransactions(), new FakeSubcategories(super));
+        var subService = new SubcategoryService(new FakeSubcategories(super), new FakeCategories(food), new FakeTransactions());
+
+        var categoryResponse = await categoryService.GetAsync(food.Id);
+        var subResponse = await subService.GetAsync(super.Id);
+
+        Assert.Equal(("Restaurant", "#E67E22"), (categoryResponse.Icon, categoryResponse.Color));
+        Assert.Null(subResponse.Icon);
+        Assert.Equal(("Restaurant", "#E67E22"), (subResponse.EffectiveIcon, subResponse.EffectiveColor));
+        await Assert.ThrowsAsync<DomainException>(() =>
+            categoryService.CreateAsync(new CategoryRequest("Mala", TransactionType.Expense, "x", "zzzzzz")));
+    }
 }
